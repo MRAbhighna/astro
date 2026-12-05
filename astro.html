@@ -740,6 +740,46 @@
         document.getElementById('gnMathFetcherTab').addEventListener('click', () => switchGameFetcher('gnmath'));
 
     
+const fallbackStorage = Object.create(null);
+let storageFallbackWarningShown = false;
+
+function getStoredValue(key){
+    try{
+        return window.localStorage.getItem(key);
+    }catch(error){
+        if(!storageFallbackWarningShown){
+            console.warn('Persistent storage is unavailable; changes will last only for this page session.', error);
+            storageFallbackWarningShown = true;
+        }
+        return Object.prototype.hasOwnProperty.call(fallbackStorage, key) ? fallbackStorage[key] : null;
+    }
+}
+
+function setStoredValue(key, value){
+    const storedValue = String(value);
+    try{
+        window.localStorage.setItem(key, storedValue);
+    }catch(error){
+        if(!storageFallbackWarningShown){
+            console.warn('Persistent storage is unavailable; changes will last only for this page session.', error);
+            storageFallbackWarningShown = true;
+        }
+        fallbackStorage[key] = storedValue;
+    }
+}
+
+function removeStoredValue(key){
+    try{
+        window.localStorage.removeItem(key);
+    }catch(error){
+        if(!storageFallbackWarningShown){
+            console.warn('Persistent storage is unavailable; changes will last only for this page session.', error);
+            storageFallbackWarningShown = true;
+        }
+        delete fallbackStorage[key];
+    }
+}
+
 const DEFAULTS = {
     disguiseTitle:  'ParentVUE',
     disguiseFavicon:'https://va-wjccp-psv.edupoint.com/favicon.ico?regenerateSessionId=true',
@@ -747,7 +787,7 @@ const DEFAULTS = {
 };
 
 function getSettings(){
-    try{ return Object.assign({}, DEFAULTS, JSON.parse(localStorage.getItem('astro_settings') || '{}')); }
+    try{ return Object.assign({}, DEFAULTS, JSON.parse(getStoredValue('astro_settings') || '{}')); }
     catch(e){ return Object.assign({}, DEFAULTS); }
 }
 
@@ -757,14 +797,14 @@ function saveSettings(){
         disguiseFavicon:document.getElementById('set-disguise-favicon').value.trim() || DEFAULTS.disguiseFavicon,
         hideUrl:        document.getElementById('set-hide-url').value.trim()         || DEFAULTS.hideUrl
     };
-    localStorage.setItem('astro_settings', JSON.stringify(s));
+    setStoredValue('astro_settings', JSON.stringify(s));
     const msg = document.getElementById('settingsSaved');
     msg.style.display = 'block';
     setTimeout(() => msg.style.display = 'none', 2000);
 }
 
 function resetSettings(){
-    localStorage.removeItem('astro_settings');
+    removeStoredValue('astro_settings');
     populateSettingsInputs();
     const msg = document.getElementById('settingsSaved');
     msg.textContent = '✓ Reset to defaults!';
@@ -888,8 +928,8 @@ function hideSite(){
 
 /* ================= XP SYSTEM ================= */
 
-let level = parseInt(localStorage.getItem("astro_level")) || 0;
-let xp = parseInt(localStorage.getItem("astro_xp")) || 0;
+let level = parseInt(getStoredValue("astro_level")) || 0;
+let xp = parseInt(getStoredValue("astro_xp")) || 0;
 
 const pfpMilestones = {
     0: "https://img.magnific.com/premium-vector/cartoon-computer-character-with-keyboard-mouse_1240970-37507.jpg?semt=ais_hybrid&w=740&q=80",
@@ -925,15 +965,15 @@ function addXP(amount){
         xp -= xpNeeded(level);
         level++;
     }
-    localStorage.setItem("astro_level", level);
-    localStorage.setItem("astro_xp", xp);
+    setStoredValue("astro_level", level);
+    setStoredValue("astro_xp", xp);
     updateUI();
 }
 
 document.addEventListener("DOMContentLoaded", updateUI);
 /* ================= PINNED GAMES ================= */
 function getPinnedGames(){
-    try{ return JSON.parse(localStorage.getItem("astro_pinned") || "[]"); }
+    try{ return JSON.parse(getStoredValue("astro_pinned") || "[]"); }
     catch(e){ return []; }
 }
 
@@ -948,7 +988,7 @@ function togglePin(file){
         }
         pinned.push(file);
     }
-    localStorage.setItem("astro_pinned", JSON.stringify(pinned));
+    setStoredValue("astro_pinned", JSON.stringify(pinned));
     renderPinnedGames();
     refreshAllPinButtons();
 }
@@ -1022,7 +1062,7 @@ document.addEventListener("DOMContentLoaded", renderPinnedGames);
 
 /* ================= RECENTLY PLAYED ================= */
 function getRecentGames(){
-    try{ return JSON.parse(localStorage.getItem("astro_recent") || "[]"); }
+    try{ return JSON.parse(getStoredValue("astro_recent") || "[]"); }
     catch(e){ return []; }
 }
 
@@ -1031,7 +1071,7 @@ function recordRecentGame(file){
     recent = recent.filter(f => f !== file);
     recent.unshift(file);
     recent = recent.slice(0, 5);
-    localStorage.setItem("astro_recent", JSON.stringify(recent));
+    setStoredValue("astro_recent", JSON.stringify(recent));
     renderRecentGames();
 }
 
