@@ -398,6 +398,10 @@
             return `https://cdn.jsdelivr.net/gh/bubbls/ugs-singlefile/UGS-Files/${encoded}?t=${Date.now()}`;
         }
 
+        function openGame(url){
+            window.open(url, '_blank');
+        }
+
         // UGS declares its game list as a top-level `let files`, which is not
         // exposed as `window.files`. Always use that real list when it exists,
         // and fall back to window.files if the UGS list failed to load.
@@ -461,17 +465,7 @@
                         playBtn.onclick = () => {
                             addXP(xpPerGame());
                             recordRecentGame(file);
-
-                            fetch(gameUrlFor(file))
-                                .then(response => response.text())
-                                .then(text => {
-                                    const newWin = window.open("about:blank", "_blank");
-                                    if (newWin) {
-                                        newWin.document.open();
-                                        newWin.document.write(text);
-                                        newWin.document.close();
-                                    }
-                                });
+                            openGame(gameUrlFor(file));
                         };
 
                         const downloadBtn = document.createElement('button');
@@ -580,16 +574,7 @@
         function openGnMathZone(zone){
             if(typeof addXP === 'function') addXP(xpPerGame());
             if(typeof recordRecentGame === 'function') recordRecentGame(zone.name);
-            fetch(resolveGnMathUrl(zone) + '?t=' + Date.now())
-                .then(response => response.text())
-                .then(text => {
-                    const newWin = window.open('about:blank','_blank');
-                    if(newWin){
-                        newWin.document.open();
-                        newWin.document.write(text);
-                        newWin.document.close();
-                    }
-                });
+            openGame(resolveGnMathUrl(zone) + '?t=' + Date.now());
         }
 
         async function openPinnedGnMathGame(pinKey){
@@ -856,12 +841,7 @@ searchBox.addEventListener('input', () => {
             div.onclick = () => {
                 if(typeof addXP === 'function') addXP(xpPerGame());
                 recordRecentGame(file);
-                fetch(gameUrlFor(file))
-                  .then(r => r.text())
-                  .then(t => {
-                    const w = window.open('about:blank','_blank');
-                    if(w){ w.document.open(); w.document.write(t); w.document.close(); }
-                  });
+                openGame(gameUrlFor(file));
             };
             searchResults.appendChild(div);
         });
@@ -1034,12 +1014,7 @@ function renderPinnedGames(){
                 openPinnedGnMathGame(file).catch(error => console.error('Could not open pinned GN-Math game:', error));
             } else {
                 recordRecentGame(file);
-                fetch(gameUrlFor(file))
-                    .then(r => r.text())
-                    .then(t => {
-                        const w = window.open('about:blank','_blank');
-                        if(w){ w.document.open(); w.document.write(t); w.document.close(); }
-                    });
+                openGame(gameUrlFor(file));
             }
         };
 
@@ -1090,12 +1065,7 @@ function renderRecentGames(){
         card.textContent = '▶ ' + file.replace(/^cl/i,'').replace(/\.html$/i,'');
         card.onclick = () => {
             recordRecentGame(file);
-            fetch(gameUrlFor(file))
-                .then(r => r.text())
-                .then(t => {
-                    const w = window.open('about:blank','_blank');
-                    if(w){ w.document.open(); w.document.write(t); w.document.close(); }
-                });
+            openGame(gameUrlFor(file));
         };
         container.appendChild(card);
     });
