@@ -398,8 +398,43 @@
             return `https://cdn.jsdelivr.net/gh/bubbls/ugs-singlefile/UGS-Files/${encoded}?t=${Date.now()}`;
         }
 
+        window.__astroGameStorage = window.__astroGameStorage || Object.create(null);
+
+        function addGameStorageShim(html){
+            const shim = '<script>(function(){var owner=window.opener;if(!owner||!owner.__astroGameStorage)return;var values=owner.__astroGameStorage;var base={get length(){return Object.keys(values).length;},key:function(index){var keys=Object.keys(values);return typeof keys[index]==="undefined"?null:keys[index];},getItem:function(key){key=String(key);return Object.prototype.hasOwnProperty.call(values,key)?values[key]:null;},setItem:function(key,value){values[String(key)]=String(value);},removeItem:function(key){delete values[String(key)];},clear:function(){Object.keys(values).forEach(function(key){delete values[key];});}};var storage=new Proxy(base,{get:function(target,key){if(typeof key==="string"&&!(key in target)&&Object.prototype.hasOwnProperty.call(values,key))return values[key];return target[key];},set:function(target,key,value){if(typeof key==="string"&&!(key in target)){values[key]=String(value);return true;}target[key]=value;return true;},deleteProperty:function(target,key){if(typeof key==="string"&&Object.prototype.hasOwnProperty.call(values,key)){delete values[key];return true;}return Reflect.deleteProperty(target,key);}});Object.defineProperty(window,"localStorage",{configurable:true,value:storage});})();<\/script>';
+            const headTag = /<head\b[^>]*>/i;
+            if(headTag.test(html)) return html.replace(headTag, tag => tag + shim);
+
+            const htmlTag = /<html\b[^>]*>/i;
+            if(htmlTag.test(html)) return html.replace(htmlTag, tag => tag + '<head>' + shim + '</head>');
+
+            const doctype = /<!doctype\b[^>]*>/i.exec(html);
+            const insertionPoint = doctype ? doctype.index + doctype[0].length : 0;
+            return html.slice(0, insertionPoint) + '<head>' + shim + '</head>' + html.slice(insertionPoint);
+        }
+
         function openGame(url){
-            window.open(url, '_blank');
+            const gameWindow = window.open('about:blank', '_blank');
+            if(!gameWindow) return;
+
+            if(window.location.protocol === 'data:'){
+                console.warn('Using temporary in-memory localStorage for this game because the launcher is loaded from a data: URL.');
+            }
+
+            fetch(url)
+                .then(response => {
+                    if(!response.ok) throw new Error(`Game request failed with HTTP ${response.status}`);
+                    return response.text();
+                })
+                .then(html => {
+                    gameWindow.document.open();
+                    gameWindow.document.write(window.location.protocol === 'data:' ? addGameStorageShim(html) : html);
+                    gameWindow.document.close();
+                })
+                .catch(error => {
+                    console.error('Could not load game:', error);
+                    gameWindow.close();
+                });
         }
 
         // UGS declares its game list as a top-level `let files`, which is not
