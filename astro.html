@@ -400,8 +400,61 @@
 
         window.__astroGameStorage = window.__astroGameStorage || Object.create(null);
 
+        function createAstroGameStorage(values){
+            const base = {
+                get length(){ return Object.keys(values).length; },
+                key(index){
+                    const keys = Object.keys(values);
+                    return typeof keys[index] === 'undefined' ? null : keys[index];
+                },
+                getItem(key){
+                    key = String(key);
+                    return Object.prototype.hasOwnProperty.call(values, key) ? values[key] : null;
+                },
+                setItem(key, value){
+                    values[String(key)] = String(value);
+                },
+                removeItem(key){
+                    delete values[String(key)];
+                },
+                clear(){
+                    Object.keys(values).forEach(key => delete values[key]);
+                }
+            };
+            return new Proxy(base, {
+                get(target, key){
+                    if(typeof key === 'string' && !(key in target) && Object.prototype.hasOwnProperty.call(values, key)){
+                        return values[key];
+                    }
+                    return target[key];
+                },
+                set(target, key, value){
+                    if(typeof key === 'string' && !(key in target)){
+                        values[key] = String(value);
+                        return true;
+                    }
+                    target[key] = value;
+                    return true;
+                },
+                deleteProperty(target, key){
+                    if(typeof key === 'string' && Object.prototype.hasOwnProperty.call(values, key)){
+                        delete values[key];
+                        return true;
+                    }
+                    return Reflect.deleteProperty(target, key);
+                }
+            });
+        }
+
+        if(window.location.protocol === 'data:'){
+            Object.defineProperty(window, 'localStorage', {
+                configurable: true,
+                value: createAstroGameStorage(window.__astroGameStorage)
+            });
+        }
+
         function addGameStorageShim(html){
-            const shim = '<script>(function(){var owner=window.opener;if(!owner||!owner.__astroGameStorage)return;var values=owner.__astroGameStorage;var base={get length(){return Object.keys(values).length;},key:function(index){var keys=Object.keys(values);return typeof keys[index]==="undefined"?null:keys[index];},getItem:function(key){key=String(key);return Object.prototype.hasOwnProperty.call(values,key)?values[key]:null;},setItem:function(key,value){values[String(key)]=String(value);},removeItem:function(key){delete values[String(key)];},clear:function(){Object.keys(values).forEach(function(key){delete values[key];});}};var storage=new Proxy(base,{get:function(target,key){if(typeof key==="string"&&!(key in target)&&Object.prototype.hasOwnProperty.call(values,key))return values[key];return target[key];},set:function(target,key,value){if(typeof key==="string"&&!(key in target)){values[key]=String(value);return true;}target[key]=value;return true;},deleteProperty:function(target,key){if(typeof key==="string"&&Object.prototype.hasOwnProperty.call(values,key)){delete values[key];return true;}return Reflect.deleteProperty(target,key);}});Object.defineProperty(window,"localStorage",{configurable:true,value:storage});})();<\/script>';
+            const shim = '<script>(function(){var values=Object.create(null);try{var owner=window.opener;if(owner&&owner.__astroGameStorage)values=owner.__astroGameStorage;}catch(error){console.warn("Could not share temporary game storage with the launcher; using game-tab-only storage.",error);}var base={get length(){return Object.keys(values).length;},key:function(index){var keys=Object.keys(values);return typeof keys[index]==="undefined"?null:keys[index];},getItem:function(key){key=String(key);return Object.prototype.hasOwnProperty.call(values,key)?values[key]:null;},setItem:function(key,value){values[String(key)]=String(value);},removeItem:function(key){delete values[String(key)];},clear:function(){Object.keys(values).forEach(function(key){delete values[key];});}};var storage=new Proxy(base,{get:function(target,key){if(typeof key==="string"&&!(key in target)&&Object.prototype.hasOwnProperty.call(values,key))return values[key];return target[key];},set:function(target,key,value){if(typeof key==="string"&&!(key in target)){values[key]=String(value);return true;}target[key]=value;return true;},deleteProperty:function(target,key){if(typeof key==="string"&&Object.prototype.hasOwnProperty.call(values,key)){delete values[key];return true;}return Reflect.deleteProperty(target,key);}});Object.defineProperty(window,"localStorage",{configurable:true,value:storage});})();<\/script>';
             const headTag = /<head\b[^>]*>/i;
             if(headTag.test(html)) return html.replace(headTag, tag => tag + shim);
 
