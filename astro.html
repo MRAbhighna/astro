@@ -721,6 +721,7 @@
                 window.gnMathLoaded = true;
                 astroGenerateGnSections();
             }catch(error){
+                console.log('Report Error: ' + error)
                 container.innerHTML = '<div class="letter-section"><div class="letter-header">GN-Math unavailable</div></div>';
             }
         }
